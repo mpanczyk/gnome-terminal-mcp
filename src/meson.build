@@ -72,6 +72,15 @@ marshal_sources = gnome.genmarshal(
   valist_marshallers: true,
 )
 
+mcp_core_sources = files(
+  'terminal-mcp-http.cc',
+  'terminal-mcp-http.hh',
+  'terminal-mcp-json.cc',
+  'terminal-mcp-json.hh',
+  'terminal-mcp-server.cc',
+  'terminal-mcp-server.hh',
+)
+
 misc_sources = files(
   'terminal-defines.hh',
   'terminal-libgsystem.hh',
@@ -158,7 +167,7 @@ server_resources_sources = gnome.compile_resources(
   install: false,
 )
 
-server_sources = app_sources + client_util_sources + debug_sources + default_sources + dbus_sources + egg_sources + i18n_sources + marshal_sources + misc_sources + profiles_sources + regex_sources + server_resources_sources + settings_dbus_sources + settings_utils_sources + types_sources + util_sources + version_sources + files(
+server_sources = app_sources + client_util_sources + debug_sources + default_sources + dbus_sources + egg_sources + i18n_sources + marshal_sources + mcp_core_sources + misc_sources + profiles_sources + regex_sources + server_resources_sources + settings_dbus_sources + settings_utils_sources + types_sources + util_sources + version_sources + files(
   'server.cc',
   'terminal-enums.hh',
   'terminal-find-bar.cc',
@@ -171,6 +180,8 @@ server_sources = app_sources + client_util_sources + debug_sources + default_sou
   'terminal-icon-button.hh',
   'terminal-info-bar.cc',
   'terminal-info-bar.hh',
+  'terminal-mcp-service.cc',
+  'terminal-mcp-service.hh',
   'terminal-notebook.cc',
   'terminal-notebook.hh',
   'terminal-pcre2.hh',
@@ -469,6 +480,18 @@ test_regex = executable(
   install: false,
 )
 
+test_mcp = executable(
+  'test-mcp',
+  cpp_args: common_cxxflags,
+  dependencies: [
+    gio_dep,
+    glib_dep,
+  ],
+  include_directories: [top_inc, src_inc,],
+  sources: mcp_core_sources + files('test-mcp.cc'),
+  install: false,
+)
+
 test_env = [
   'GNOME_TERMINAL_DEBUG=0',
   'VTE_DEBUG=0',
@@ -476,6 +499,7 @@ test_env = [
 
 test_units = [
   ['regex', test_regex],
+  ['mcp', test_mcp],
 ]
 
 foreach test: test_units

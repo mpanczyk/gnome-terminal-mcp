@@ -49,6 +49,7 @@
 
 #ifdef TERMINAL_SERVER
 #include "terminal-gdbus.hh"
+#include "terminal-mcp-service.hh"
 #include "terminal-prefs-process.hh"
 #include "terminal-tab.hh"
 #include "terminal-screen.hh"
@@ -142,6 +143,7 @@ struct _TerminalApp
   TerminalIntent* terminal_intent;
   bool implement_intent;
   GHashTable *screen_map;
+  TerminalMcpService* mcp_service;
 
 #ifdef ENABLE_SEARCH_PROVIDER
   TerminalSearchProvider *search_provider;
@@ -791,6 +793,9 @@ terminal_app_startup (GApplication *application)
   g_signal_connect_swapped (app->profiles_list, "child-changed::" TERMINAL_PROFILE_VISIBLE_NAME_KEY,
                             G_CALLBACK (terminal_app_update_profile_menus), app);
 
+  /* Dormant unless the mcp-server-enabled setting is true */
+  app->mcp_service = terminal_mcp_service_new (app, app->global_settings);
+
 #endif /* TERMINAL_SERVER */
 
   terminal_app_check_default(app);
@@ -802,6 +807,14 @@ static void
 terminal_app_shutdown (GApplication *application)
 {
   G_APPLICATION_CLASS (terminal_app_parent_class)->shutdown (application);
+
+#ifdef TERMINAL_SERVER
+  auto const server_app = TERMINAL_APP (application);
+  if (server_app->mcp_service) {
+    terminal_mcp_service_free (server_app->mcp_service);
+    server_app->mcp_service = nullptr;
+  }
+#endif
 
 #ifdef TERMINAL_PREFERENCES
   auto const app = TERMINAL_APP(application);

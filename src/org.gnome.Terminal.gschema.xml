@@ -680,6 +680,32 @@
       <summary>Whether the shell integration is enabled</summary>
     </key>
 
+    <key name="mcp-server-enabled" type="b">
+      <default>false</default>
+      <summary>Whether to expose the terminal contents through an MCP server</summary>
+      <description>
+        If true, the terminal server runs a Model Context Protocol (MCP)
+        server on 127.0.0.1 that lets MCP clients list the open terminals,
+        fetch the full text of their screens including scrollback, and
+        grep through it. Access requires a random bearer token that is
+        written, readable by the current user only, to
+        $XDG_RUNTIME_DIR/gnome-terminal-mcp.json together with the URL.
+        Enabling this lets any program that can read that file see
+        everything shown in your terminals.
+      </description>
+    </key>
+
+    <key name="mcp-server-port" type="u">
+      <default>0</default>
+      <range min="0" max="65535"/>
+      <summary>TCP port of the MCP server</summary>
+      <description>
+        The TCP port on 127.0.0.1 that the MCP server listens on. If 0,
+        a free port is chosen at random; the actual URL is published in
+        $XDG_RUNTIME_DIR/gnome-terminal-mcp.json.
+      </description>
+    </key>
+
     <key name="confirm-close" type="b">
       <default>true</default>
       <summary>Whether to ask for confirmation before closing a terminal</summary>

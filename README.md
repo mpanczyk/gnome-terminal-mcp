@@ -109,6 +109,51 @@ $ GNOME_TERMINAL_DEBUG=all ./_build/src/gnome-terminal-server [...]
 
 For logging level information, please refer to enum [TerminalDebugFlags](src/terminal-debug.hh).
 
+MCP server
+----------
+
+`gnome-terminal-server` can expose the text of its terminals through a
+[Model Context Protocol](https://modelcontextprotocol.io) server
+(Streamable HTTP transport, JSON-RPC 2.0). It is **off by default**, since it
+gives the client read access to everything shown in your terminals.
+
+```
+$ gsettings set org.gnome.Terminal.Legacy.Settings mcp-server-enabled true
+$ gsettings set org.gnome.Terminal.Legacy.Settings mcp-server-port 0   # 0 = random free port
+```
+
+The server listens on `127.0.0.1` only. The URL and a random bearer token
+are written (mode 0600) to `$XDG_RUNTIME_DIR/gnome-terminal-mcp.json`;
+every request must carry `Authorization: Bearer <token>`. Host and Origin
+headers are checked against loopback names. Changing the settings
+starts/stops/restarts the server immediately.
+
+Tools (all read-only):
+
+* `list_terminals` – IDs, titles, working directories and sizes of the open terminals.
+* `get_terminal_content` – the full screen record of a terminal, scrollback
+  included (`scope: "all"`, the default) or just the displayed screen
+  (`scope: "visible"`). Supports paging with `start_line`/`max_lines` and
+  `tail_lines`; output is capped at 4 MiB per call and reports
+  `next_start_line` when truncated.
+* `grep_terminal_content` – search one terminal (or all, if `terminal_id` is
+  omitted) with a PCRE2 regex or a fixed string; `ignore_case`, `context`
+  lines, `max_matches`. Line numbers match `get_terminal_content`.
+
+Lines are logical lines: rows that were soft-wrapped by the terminal are
+joined, and trailing empty lines are dropped.
+
+Example:
+
+```
+$ read URL TOKEN < <(python3 -c 'import json,os;d=json.load(open(os.environ["XDG_RUNTIME_DIR"]+"/gnome-terminal-mcp.json"));print(d["url"],d["token"])')
+$ curl -s -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' "$URL" \
+    -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"grep_terminal_content","arguments":{"pattern":"error","ignore_case":true,"context":2}}}'
+```
+
+The protocol and tools are implemented in `src/terminal-mcp-*.cc` without
+any GTK/VTE dependency and are covered by the `mcp` unit test.
+
 Contributing
 ------------
 
